@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Animated Colored ASCII Art</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      background-color: #08080a;
+      color: #f4f4f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    h2 {
+      margin-bottom: 14px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .toolbar {
+      background: #141418;
+      padding: 14px 20px;
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      border: 1px solid #27272a;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      color: #a1a1aa;
+    }
+
+    input[type="file"], select {
+      color: #fff;
+      background: #27272a;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #3f3f46;
+      cursor: pointer;
+      outline: none;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    button.secondary {
+      background: #27272a;
+      border: 1px solid #3f3f46;
+    }
+
+    button.secondary:hover {
+      background: #3f3f46;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      max-width: 95vw;
+      max-height: 76vh;
+      overflow: hidden;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      background: #000;
+      box-shadow: 0 0 40px rgba(37, 99, 235, 0.12);
+    }
+
+    canvas {
+      display: block;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Live Animated ASCII Art Studio</h2>
+
+  <div class="toolbar">
+    <div class="control-group">
+      <label for="imageInput">Photo Upload Karein:</label>
+      <input type="file" id="imageInput" accept="image/*">
+    </div>
+
+    <div class="control-group">
+      <label for="animMode">Animation Style:</label>
+      <select id="animMode">
+        <option value="assemble">Assemble + Live Pulse</option>
+        <option value="matrix">Matrix Code Shimmer</option>
+        <option value="wave">Floating Wave Motion</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="density">Grid Size: <span id="densityVal">9</span>px</label>
+      <input type="range" id="density" min="5" max="16" value="9">
+    </div>
+
+    <button class="secondary" id="replayBtn">↻ Replay</button>
+    <button id="recordBtn">● Record 5s Video (WebM)</button>
+  </div>
+
+  <div class="canvas-wrapper">
+    <canvas id="asciiCanvas"></canvas>
+  </div>
+
+  <script>
+    const imageInput = document.getElementById('imageInput');
+    const animModeSelect = document.getElementById('animMode');
+    const densityInput = document.getElementById('density');
+    const densityVal = document.getElementById('densityVal');
+    const replayBtn = document.getElementById('replayBtn');
+    const recordBtn = document.getElementById('recordBtn');
+    const canvas = document.getElementById('asciiCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const chars = ['@', '#', 'S', '%', '?', '*', '+', ';', ':', ',', '.'];
+    let particles = [];
+    let currentImg = null;
+    let animationFrameId = null;
+    let time = 0;
+
+    // Mouse interaction ke liye coordinates
+    const mouse = { x: -1000, y: -1000, radius: 90 };
+
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left;
+      mouse.y = e.clientY - rect.top;
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      mouse.x = -1000;
+      mouse.y = -1000;
+    });
+
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImg = img;
+          initParticles();
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    densityInput.addEventListener('input', () => {
+      densityVal.textContent = densityInput.value;
+      if (currentImg) initParticles();
+    });
+
+    animModeSelect.addEventListener('change', () => {
+      if (currentImg) initParticles();
+    });
+
+    replayBtn.addEventListener('click', () => {
+      if (currentImg) initParticles();
+    });
+
+    // 5 second ka video record karke download karne ke liye
+    recordBtn.addEventListener('click', () => {
+      if (!currentImg) {
+        alert("Pehle koi photo upload karein!");
+        return;
+      }
+      const stream = canvas.captureStream(30);
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const chunks = [];
+
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ascii-animation.webm';
+        a.click();
+        recordBtn.textContent = "● Record 5s Video (WebM)";
+      };
+
+      initParticles(); // Shuru se animation record karne ke liye
+      recorder.start();
+      recordBtn.textContent = "Recording (5s)...";
+      setTimeout(() => recorder.stop(), 5000);
+    });
+
+    function initParticles() {
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      particles = [];
+      time = 0;
+
+      const cellSize = parseInt(densityInput.value);
+      const maxWidth = 820;
+      const scale = currentImg.width > maxWidth ? maxWidth / currentImg.width : 1;
+      const width = Math.floor(currentImg.width * scale);
+      const height = Math.floor(currentImg.height * scale);
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const tempCanvas = document.createElement('canvas');
+      const tempCtx = tempCanvas.getContext('2d');
+      tempCanvas.width = width;
+      tempCanvas.height = height;
+      tempCtx.drawImage(currentImg, 0, 0, width, height);
+
+      const data = tempCtx.getImageData(0, 0, width, height).data;
+
+      for (let y = 0; y < height; y += cellSize) {
+        for (let x = 0; x < width; x += cellSize) {
+          const i = (y * width + x) * 4;
+          const r = Math.min(255, data[i] * 1.2);
+          const g = Math.min(255, data[i + 1] * 1.2);
+          const b = Math.min(255, data[i + 2] * 1.2);
+          const a = data[i + 3];
+
+          if (a > 0) {
+            const brightness = (r + g + b) / 3;
+            const charIdx = Math.floor((brightness / 255) * (chars.length - 1));
+            const baseChar = chars[chars.length - 1 - charIdx];
+
+            particles.push({
+              targetX: x,
+              targetY: y,
+              // Shuru mein random jagah se aane ke liye
+              x: x + (Math.random() - 0.5) * 400,
+              y: y + (Math.random() - 0.5) * 400,
+              r: Math.floor(r),
+              g: Math.floor(g),
+              b: Math.floor(b),
+              baseChar: baseChar,
+              charIdx: chars.length - 1 - charIdx,
+              phase: Math.random() * Math.PI * 2,
+              speed: 0.05 + Math.random() * 0.06
+            });
+          }
+        }
+      }
+
+      animate();
+    }
+
+    function animate() {
+      const cellSize = parseInt(densityInput.value);
+      const mode = animModeSelect.value;
+      time += 0.06;
+
+      // Halka fade trail effect
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.font = `bold ${cellSize}px monospace`;
+      ctx.textBaseline = 'top';
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+
+        // Target position ki taraf smoothly move karna
+        p.x += (p.targetX - p.x) * p.speed;
+        p.y += (p.targetY - p.y) * p.speed;
+
+        let drawX = p.x;
+        let drawY = p.y;
+        let currentChar = p.baseChar;
+        let glow = 1;
+
+        // Animation Modes
+        if (mode === 'matrix') {
+          // Characters lagatar morph/change honge
+          if (Math.random() < 0.08) {
+            const offset = Math.floor(Math.sin(time + p.phase) * 2);
+            const newIdx = Math.max(0, Math.min(chars.length - 1, p.charIdx + offset));
+            currentChar = chars[newIdx];
+          }
+          glow = 0.85 + Math.sin(time * 2 + p.phase) * 0.25;
+        } else if (mode === 'wave') {
+          // Lehar ki tarah hilna
+          drawX += Math.sin(time + p.targetY * 0.03) * 3;
+          drawY += Math.cos(time + p.targetX * 0.03) * 3;
+        } else {
+          // Assemble + Live Pulse
+          glow = 0.9 + Math.sin(time * 1.5 + p.phase) * 0.15;
+        }
+
+        // Mouse hover karne par ripple/scatter effect
+        const dx = mouse.x - drawX;
+        const dy = mouse.y - drawY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < mouse.radius) {
+          const force = (mouse.radius - dist) / mouse.radius;
+          drawX -= (dx / dist) * force * 18;
+          drawY -= (dy / dist) * force * 18;
+          currentChar = chars[Math.floor(Math.random() * chars.length)];
+          glow = 1.4;
+        }
+
+        const r = Math.min(255, Math.floor(p.r * glow));
+        const g = Math.min(255, Math.floor(p.g * glow));
+        const b = Math.min(255, Math.floor(p.b * glow));
+
+        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        ctx.fillText(currentChar, drawX, drawY);
+      }
+
+      animationFrameId = requestAnimationFrame(animate);
+    }
+  </script>
+</body>
+</html>
