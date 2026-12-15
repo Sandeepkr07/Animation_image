@@ -3,342 +3,596 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Animated Colored ASCII Art</title>
+  <title>PixelBloom — Animated ASCII & Love Art Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-dark: #07050c;
+      --card-bg: rgba(22, 16, 34, 0.65);
+      --border-glow: rgba(244, 63, 94, 0.25);
+      --accent-pink: #f43f5e;
+      --accent-purple: #a855f7;
+      --text-main: #fafafa;
+      --text-muted: #a1a1aa;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-family: 'Outfit', sans-serif;
     }
 
     body {
-      background-color: #08080a;
-      color: #f4f4f5;
+      background: radial-gradient(circle at top center, #1e102b 0%, var(--bg-dark) 65%);
+      color: var(--text-main);
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-height: 100vh;
-      padding: 20px;
+      padding: 24px 16px;
+      overflow-x: hidden;
+      position: relative;
     }
 
-    h2 {
-      margin-bottom: 14px;
+    /* Ambient Floating Petals / Hearts Background */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .floater {
+      position: absolute;
+      bottom: -40px;
+      font-size: 18px;
+      opacity: 0.35;
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) rotate(0deg) scale(0.8); opacity: 0; }
+      20% { opacity: 0.4; }
+      80% { opacity: 0.3; }
+      100% { transform: translateY(-110vh) rotate(360deg) scale(1.2); opacity: 0; }
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+      z-index: 1;
+    }
+
+    header h1 {
+      font-size: clamp(1.6rem, 4vw, 2.3rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff 20%, #fda4af 60%, #e879f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Premium Glass Control Panel */
+    .studio-panel {
+      z-index: 1;
+      width: 100%;
+      max-width: 860px;
+      background: var(--card-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-glow);
+      border-radius: 20px;
+      padding: 18px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .control-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-box label {
+      font-size: 0.78rem;
       font-weight: 500;
-      letter-spacing: 0.5px;
+      color: #d4d4d8;
+      display: flex;
+      justify-content: space-between;
     }
 
-    .toolbar {
-      background: #141418;
-      padding: 14px 20px;
-      border-radius: 12px;
+    input[type="file"] {
+      font-size: 0.8rem;
+      color: #e4e4e7;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px dashed rgba(244, 63, 94, 0.45);
+      padding: 7px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    input[type="file"]::file-selector-button {
+      background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 8px;
+    }
+
+    select {
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select option {
+      background: #140f20;
+      color: #fff;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent-pink);
+      cursor: pointer;
+      height: 6px;
+      margin-top: 6px;
+    }
+
+    .action-row {
+      grid-column: 1 / -1;
       display: flex;
       flex-wrap: wrap;
-      gap: 18px;
-      align-items: center;
+      gap: 10px;
       justify-content: center;
-      margin-bottom: 18px;
-      border: 1px solid #27272a;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-    }
-
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      font-size: 12px;
-      color: #a1a1aa;
-    }
-
-    input[type="file"], select {
-      color: #fff;
-      background: #27272a;
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: 1px solid #3f3f46;
-      cursor: pointer;
-      outline: none;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
     }
 
     button {
-      background: #2563eb;
-      color: white;
+      padding: 9px 18px;
+      border-radius: 12px;
       border: none;
-      padding: 9px 16px;
-      border-radius: 8px;
-      cursor: pointer;
+      font-size: 0.85rem;
       font-weight: 600;
-      font-size: 13px;
-      transition: 0.2s;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    button:hover {
-      background: #1d4ed8;
+    .btn-primary {
+      background: linear-gradient(135deg, #f43f5e, #c026d3);
+      color: white;
+      box-shadow: 0 4px 18px rgba(244, 63, 94, 0.35);
     }
 
-    button.secondary {
-      background: #27272a;
-      border: 1px solid #3f3f46;
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(244, 63, 94, 0.55);
     }
 
-    button.secondary:hover {
-      background: #3f3f46;
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f4f4f5;
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
 
-    .canvas-wrapper {
+    .btn-glass:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Canvas Stage */
+    .stage-container {
+      z-index: 1;
       position: relative;
-      max-width: 95vw;
-      max-height: 76vh;
+      max-width: 96vw;
+      border-radius: 18px;
+      padding: 4px;
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.5), rgba(168, 85, 247, 0.3), rgba(244, 63, 94, 0.5));
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .canvas-inner {
+      background: #030205;
+      border-radius: 15px;
       overflow: hidden;
-      border: 1px solid #27272a;
-      border-radius: 10px;
-      background: #000;
-      box-shadow: 0 0 40px rgba(37, 99, 235, 0.12);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 260px;
+      min-width: min(92vw, 500px);
     }
 
     canvas {
       display: block;
-      cursor: crosshair;
+      max-width: 100%;
+      height: auto;
+      touch-action: none;
+    }
+
+    .placeholder-text {
+      color: #71717a;
+      font-size: 0.92rem;
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    /* Footer */
+    footer {
+      z-index: 1;
+      margin-top: auto;
+      padding-top: 28px;
+      padding-bottom: 10px;
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .linkedin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 6px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 500;
+      transition: all 0.25s ease;
+    }
+
+    .linkedin-badge:hover {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: #f43f5e;
+      transform: translateY(-2px);
+    }
+
+    .linkedin-icon {
+      width: 16px;
+      height: 16px;
+      fill: #38bdf8;
     }
   </style>
 </head>
 <body>
 
-  <h2>Live Animated ASCII Art Studio</h2>
+  <div class="ambient-bg" id="ambientBg"></div>
 
-  <div class="toolbar">
-    <div class="control-group">
-      <label for="imageInput">Photo Upload Karein:</label>
+  <header>
+    <h1>✨ PixelBloom Art Studio 🌺</h1>
+    <p>Transform your memories into deep, living art with hearts, flowers &amp; code</p>
+  </header>
+
+  <div class="studio-panel">
+    <div class="control-box">
+      <label>Select Photo</label>
       <input type="file" id="imageInput" accept="image/*">
     </div>
 
-    <div class="control-group">
-      <label for="animMode">Animation Style:</label>
-      <select id="animMode">
-        <option value="assemble">Assemble + Live Pulse</option>
-        <option value="matrix">Matrix Code Shimmer</option>
-        <option value="wave">Floating Wave Motion</option>
+    <div class="control-box">
+      <label>Art Brush Theme</label>
+      <select id="charTheme">
+        <option value="deep">Ultra Deep Classic (@#%*+.)</option>
+        <option value="love">Love &amp; Hearts (❤ ♥ ♡ ✦ ·)</option>
+        <option value="flower">Flowers &amp; Petals (❀ ✿ ❁ ✾ ·)</option>
+        <option value="romantic">Romantic Mix (❤ ✿ ★ ♥ ·)</option>
       </select>
     </div>
 
-    <div class="control-group">
-      <label for="density">Grid Size: <span id="densityVal">9</span>px</label>
-      <input type="range" id="density" min="5" max="16" value="9">
+    <div class="control-box">
+      <label>Animation Motion</label>
+      <select id="animMode">
+        <option value="assemble">Smooth Assemble + Glow</option>
+        <option value="heartbeat">Romantic Heartbeat Pulse</option>
+        <option value="matrix">Live Shimmer Rain</option>
+        <option value="wave">Silk Breeze Wave</option>
+      </select>
     </div>
 
-    <button class="secondary" id="replayBtn">↻ Replay</button>
-    <button id="recordBtn">● Record 5s Video (WebM)</button>
+    <div class="control-box">
+      <label>Clarity (Fine Detail): <span id="densityVal">5px</span></label>
+      <input type="range" id="density" min="3" max="12" value="5">
+    </div>
+
+    <div class="control-box">
+      <label>Depth &amp; Vibrance: <span id="depthVal">1.35x</span></label>
+      <input type="range" id="depth" min="1.0" max="2.2" step="0.05" value="1.35">
+    </div>
+
+    <div class="action-row">
+      <button class="btn-glass" id="replayBtn">↻ Replay Animation</button>
+      <button class="btn-glass" id="savePngBtn">📸 Save HD Image</button>
+      <button class="btn-primary" id="recordBtn">🎬 Record 5s Video</button>
+    </div>
   </div>
 
-  <div class="canvas-wrapper">
-    <canvas id="asciiCanvas"></canvas>
+  <div class="stage-container">
+    <div class="canvas-inner" id="canvasBox">
+      <div class="placeholder-text" id="placeholder">
+        Upload a photo above to watch it bloom into live art 🌷💖
+      </div>
+      <canvas id="asciiCanvas" style="display:none;"></canvas>
+    </div>
   </div>
+
+  <footer>
+    <div>Crafted with 💖 &amp; Code</div>
+    <!-- Niche href="#" ki jagah apna LinkedIn profile link paste karein -->
+    <a href="https://www.linkedin.com/in/itsandeepkr" target="_blank" rel="noopener noreferrer" class="linkedin-badge">
+      <svg class="linkedin-icon" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+      Created by Sandeep Kumar
+    </a>
+  </footer>
 
   <script>
+    // Floating background petals & hearts generator
+    const ambientBg = document.getElementById('ambientBg');
+    const floatIcons = ['🌷', '🌺', '💖', '🌸', '✨', '💗'];
+    for (let i = 0; i < 16; i++) {
+      const span = document.createElement('span');
+      span.className = 'floater';
+      span.textContent = floatIcons[i % floatIcons.length];
+      span.style.left = Math.random() * 100 + 'vw';
+      span.style.animationDuration = (10 + Math.random() * 12) + 's';
+      span.style.animationDelay = (Math.random() * 10) + 's';
+      ambientBg.appendChild(span);
+    }
+
     const imageInput = document.getElementById('imageInput');
+    const charThemeSelect = document.getElementById('charTheme');
     const animModeSelect = document.getElementById('animMode');
     const densityInput = document.getElementById('density');
     const densityVal = document.getElementById('densityVal');
+    const depthInput = document.getElementById('depth');
+    const depthVal = document.getElementById('depthVal');
     const replayBtn = document.getElementById('replayBtn');
+    const savePngBtn = document.getElementById('savePngBtn');
     const recordBtn = document.getElementById('recordBtn');
     const canvas = document.getElementById('asciiCanvas');
+    const placeholder = document.getElementById('placeholder');
     const ctx = canvas.getContext('2d');
 
-    const chars = ['@', '#', 'S', '%', '?', '*', '+', ';', ':', ',', '.'];
+    const themes = {
+      deep: ['@', '#', 'W', 'M', '8', 'B', '%', '$', '*', '+', '=', ':', '-', '.', ' '],
+      love: ['❤', '♥', '❥', '♡', '✦', '•', '·', ' '],
+      flower: ['❀', '✿', '❁', '✾', '✽', '✻', '·', ' '],
+      romantic: ['❤', '✿', '♥', '❀', '★', '✦', '·', ' ']
+    };
+
     let particles = [];
     let currentImg = null;
-    let animationFrameId = null;
+    let animId = null;
     let time = 0;
+    let logicalWidth = 0;
+    let logicalHeight = 0;
 
-    // Mouse interaction ke liye coordinates
-    const mouse = { x: -1000, y: -1000, radius: 90 };
+    const pointer = { x: -1000, y: -1000, radius: 75 };
 
-    canvas.addEventListener('mousemove', (e) => {
+    function updatePointer(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
-    });
+      const scaleX = logicalWidth / rect.width;
+      const scaleY = logicalHeight / rect.height;
+      pointer.x = (clientX - rect.left) * scaleX;
+      pointer.y = (clientY - rect.top) * scaleY;
+    }
 
-    canvas.addEventListener('mouseleave', () => {
-      mouse.x = -1000;
-      mouse.y = -1000;
-    });
+    canvas.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY));
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    canvas.addEventListener('mouseleave', () => { pointer.x = -1000; pointer.y = -1000; });
+    canvas.addEventListener('touchend', () => { pointer.x = -1000; pointer.y = -1000; });
 
     imageInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-
       const reader = new FileReader();
-      reader.onload = (event) => {
+      reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
           currentImg = img;
-          initParticles();
+          placeholder.style.display = 'none';
+          canvas.style.display = 'block';
+          buildArt();
         };
-        img.src = event.target.result;
+        img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     });
 
+    [charThemeSelect, animModeSelect, replayBtn].forEach(el => {
+      el.addEventListener(el.tagName === 'BUTTON' ? 'click' : 'change', () => {
+        if (currentImg) buildArt();
+      });
+    });
+
     densityInput.addEventListener('input', () => {
-      densityVal.textContent = densityInput.value;
-      if (currentImg) initParticles();
+      densityVal.textContent = densityInput.value + 'px';
+      if (currentImg) buildArt();
     });
 
-    animModeSelect.addEventListener('change', () => {
-      if (currentImg) initParticles();
+    depthInput.addEventListener('input', () => {
+      depthVal.textContent = parseFloat(depthInput.value).toFixed(2) + 'x';
+      if (currentImg) buildArt();
     });
 
-    replayBtn.addEventListener('click', () => {
-      if (currentImg) initParticles();
+    savePngBtn.addEventListener('click', () => {
+      if (!currentImg) return alert('Pehle apni photo select karein!');
+      const link = document.createElement('a');
+      link.download = 'pixelbloom-art.png';
+      link.href = canvas.toDataURL('image/png', 1.0);
+      link.click();
     });
 
-    // 5 second ka video record karke download karne ke liye
     recordBtn.addEventListener('click', () => {
-      if (!currentImg) {
-        alert("Pehle koi photo upload karein!");
-        return;
-      }
+      if (!currentImg) return alert('Pehle apni photo select karein!');
       const stream = canvas.captureStream(30);
       const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
       const chunks = [];
-
       recorder.ondataavailable = (e) => chunks.push(e.data);
       recorder.onstop = () => {
         const blob = new Blob(chunks, { type: 'video/webm' });
-        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = 'ascii-animation.webm';
+        a.href = URL.createObjectURL(blob);
+        a.download = 'pixelbloom-animation.webm';
         a.click();
-        recordBtn.textContent = "● Record 5s Video (WebM)";
+        recordBtn.textContent = '🎬 Record 5s Video';
       };
-
-      initParticles(); // Shuru se animation record karne ke liye
+      buildArt();
       recorder.start();
-      recordBtn.textContent = "Recording (5s)...";
+      recordBtn.textContent = '● Recording (5s)...';
       setTimeout(() => recorder.stop(), 5000);
     });
 
-    function initParticles() {
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+    function buildArt() {
+      if (animId) cancelAnimationFrame(animId);
       particles = [];
       time = 0;
 
       const cellSize = parseInt(densityInput.value);
-      const maxWidth = 820;
-      const scale = currentImg.width > maxWidth ? maxWidth / currentImg.width : 1;
-      const width = Math.floor(currentImg.width * scale);
-      const height = Math.floor(currentImg.height * scale);
+      const vibrance = parseFloat(depthInput.value);
+      const palette = themes[charThemeSelect.value];
 
-      canvas.width = width;
-      canvas.height = height;
+      // High-resolution internal canvas for deep clarity
+      const targetMax = 880;
+      const scale = targetMax / Math.max(currentImg.width, currentImg.height);
+      logicalWidth = Math.floor(currentImg.width * scale);
+      logicalHeight = Math.floor(currentImg.height * scale);
 
-      const tempCanvas = document.createElement('canvas');
-      const tempCtx = tempCanvas.getContext('2d');
-      tempCanvas.width = width;
-      tempCanvas.height = height;
-      tempCtx.drawImage(currentImg, 0, 0, width, height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = logicalWidth * dpr;
+      canvas.height = logicalHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const data = tempCtx.getImageData(0, 0, width, height).data;
+      const off = document.createElement('canvas');
+      const offCtx = off.getContext('2d');
+      off.width = logicalWidth;
+      off.height = logicalHeight;
+      offCtx.drawImage(currentImg, 0, 0, logicalWidth, logicalHeight);
 
-      for (let y = 0; y < height; y += cellSize) {
-        for (let x = 0; x < width; x += cellSize) {
-          const i = (y * width + x) * 4;
-          const r = Math.min(255, data[i] * 1.2);
-          const g = Math.min(255, data[i + 1] * 1.2);
-          const b = Math.min(255, data[i + 2] * 1.2);
-          const a = data[i + 3];
+      const pixels = offCtx.getImageData(0, 0, logicalWidth, logicalHeight).data;
 
-          if (a > 0) {
-            const brightness = (r + g + b) / 3;
-            const charIdx = Math.floor((brightness / 255) * (chars.length - 1));
-            const baseChar = chars[chars.length - 1 - charIdx];
+      for (let y = 0; y < logicalHeight; y += cellSize) {
+        for (let x = 0; x < logicalWidth; x += cellSize) {
+          const idx = (y * logicalWidth + x) * 4;
+          if (pixels[idx + 3] < 20) continue;
 
-            particles.push({
-              targetX: x,
-              targetY: y,
-              // Shuru mein random jagah se aane ke liye
-              x: x + (Math.random() - 0.5) * 400,
-              y: y + (Math.random() - 0.5) * 400,
-              r: Math.floor(r),
-              g: Math.floor(g),
-              b: Math.floor(b),
-              baseChar: baseChar,
-              charIdx: chars.length - 1 - charIdx,
-              phase: Math.random() * Math.PI * 2,
-              speed: 0.05 + Math.random() * 0.06
-            });
-          }
+          // Contrast + Vibrance boost taaki image deep aur clear dikhe
+          let r = ((pixels[idx] / 255 - 0.5) * 1.18 + 0.5) * 255 * vibrance;
+          let g = ((pixels[idx + 1] / 255 - 0.5) * 1.18 + 0.5) * 255 * vibrance;
+          let b = ((pixels[idx + 2] / 255 - 0.5) * 1.18 + 0.5) * 255 * vibrance;
+
+          r = Math.max(0, Math.min(255, r));
+          g = Math.max(0, Math.min(255, g));
+          b = Math.max(0, Math.min(255, b));
+
+          // Perceived luminance formula (zyada accurate face detail ke liye)
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          const charIdx = Math.floor((1 - lum) * (palette.length - 1));
+          const safeIdx = Math.max(0, Math.min(palette.length - 1, charIdx));
+
+          particles.push({
+            tx: x,
+            ty: y,
+            x: x + (Math.random() - 0.5) * 280,
+            y: y + (Math.random() - 0.5) * 280,
+            r: Math.floor(r),
+            g: Math.floor(g),
+            b: Math.floor(b),
+            char: palette[safeIdx],
+            charIdx: safeIdx,
+            phase: (x * 0.015) + (y * 0.015) + Math.random() * 1.5,
+            ease: 0.07 + Math.random() * 0.05
+          });
         }
       }
 
-      animate();
+      renderLoop();
     }
 
-    function animate() {
+    function renderLoop() {
       const cellSize = parseInt(densityInput.value);
       const mode = animModeSelect.value;
-      time += 0.06;
+      const palette = themes[charThemeSelect.value];
+      time += 0.055;
 
-      // Halka fade trail effect
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // Pure deep black canvas background
+      ctx.fillStyle = '#030205';
+      ctx.fillRect(0, 0, logicalWidth, logicalHeight);
 
-      ctx.font = `bold ${cellSize}px monospace`;
+      ctx.font = `700 ${cellSize + 1}px monospace`;
       ctx.textBaseline = 'top';
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
+        p.x += (p.tx - p.x) * p.ease;
+        p.y += (p.ty - p.y) * p.ease;
 
-        // Target position ki taraf smoothly move karna
-        p.x += (p.targetX - p.x) * p.speed;
-        p.y += (p.targetY - p.y) * p.speed;
+        let dx = p.x;
+        let dy = p.y;
+        let ch = p.char;
+        let boost = 1;
 
-        let drawX = p.x;
-        let drawY = p.y;
-        let currentChar = p.baseChar;
-        let glow = 1;
-
-        // Animation Modes
-        if (mode === 'matrix') {
-          // Characters lagatar morph/change honge
-          if (Math.random() < 0.08) {
-            const offset = Math.floor(Math.sin(time + p.phase) * 2);
-            const newIdx = Math.max(0, Math.min(chars.length - 1, p.charIdx + offset));
-            currentChar = chars[newIdx];
+        if (mode === 'heartbeat') {
+          const beat = Math.pow(Math.sin(time * 2.2), 4) * 0.25;
+          boost = 0.95 + beat;
+          dx += (p.tx - logicalWidth / 2) * (beat * 0.04);
+          dy += (p.ty - logicalHeight / 2) * (beat * 0.04);
+        } else if (mode === 'matrix') {
+          if (Math.random() < 0.05) {
+            const shift = Math.round(Math.sin(time + p.phase));
+            ch = palette[Math.max(0, Math.min(palette.length - 1, p.charIdx + shift))];
           }
-          glow = 0.85 + Math.sin(time * 2 + p.phase) * 0.25;
+          boost = 0.9 + Math.sin(time * 2 + p.phase) * 0.2;
         } else if (mode === 'wave') {
-          // Lehar ki tarah hilna
-          drawX += Math.sin(time + p.targetY * 0.03) * 3;
-          drawY += Math.cos(time + p.targetX * 0.03) * 3;
+          dx += Math.sin(time + p.ty * 0.025) * 2.2;
+          dy += Math.cos(time + p.tx * 0.025) * 2.2;
         } else {
-          // Assemble + Live Pulse
-          glow = 0.9 + Math.sin(time * 1.5 + p.phase) * 0.15;
+          boost = 0.96 + Math.sin(time * 1.5 + p.phase) * 0.1;
         }
 
-        // Mouse hover karne par ripple/scatter effect
-        const dx = mouse.x - drawX;
-        const dy = mouse.y - drawY;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < mouse.radius) {
-          const force = (mouse.radius - dist) / mouse.radius;
-          drawX -= (dx / dist) * force * 18;
-          drawY -= (dy / dist) * force * 18;
-          currentChar = chars[Math.floor(Math.random() * chars.length)];
-          glow = 1.4;
+        // Touch / Mouse Ripple Interaction
+        const distX = pointer.x - dx;
+        const distY = pointer.y - dy;
+        const dist = Math.hypot(distX, distY);
+        if (dist < pointer.radius) {
+          const force = (pointer.radius - dist) / pointer.radius;
+          dx -= (distX / dist) * force * 16;
+          dy -= (distY / dist) * force * 16;
+          boost = 1.45;
         }
 
-        const r = Math.min(255, Math.floor(p.r * glow));
-        const g = Math.min(255, Math.floor(p.g * glow));
-        const b = Math.min(255, Math.floor(p.b * glow));
+        const r = Math.min(255, Math.floor(p.r * boost));
+        const g = Math.min(255, Math.floor(p.g * boost));
+        const b = Math.min(255, Math.floor(p.b * boost));
 
-        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-        ctx.fillText(currentChar, drawX, drawY);
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillText(ch, dx, dy);
       }
 
-      animationFrameId = requestAnimationFrame(animate);
+      animId = requestAnimationFrame(renderLoop);
     }
   </script>
 </body>
